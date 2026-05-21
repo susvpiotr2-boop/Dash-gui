@@ -2,7 +2,7 @@
   "id": "FEAT-002",
   "type": "feat",
   "description": "Implement the visual menu editor using ReactFlow. Users can create menu items (buttons), arrange them in rows/columns matching Telegram inline keyboard layout, define click actions (submenu navigation, URL open, callback), and navigate the tree of menus. Include a sidebar panel for editing button properties and a menu tree navigation panel.",
-  "status": "pending",
+  "status": "completed",
   "steps": [
     "Create the data model in frontend/src/types/menu.ts: MenuNode (id, label, buttons[][]), MenuButton (id, text, type: 'submenu'|'url'|'callback', value, position: {row, col}), MenuTree (nodes: MenuNode[], edges connecting parent->child menus)",
     "Create state store in frontend/src/store/menuStore.ts using zustand: holds the full menu tree, currently selected menu node, CRUD operations for menus and buttons, undo/redo support",
@@ -36,5 +36,5 @@
     "Run npm test and confirm all tests pass including new menuStore tests"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "ReactFlow requires ResizeObserver mock in jsdom test environment - added to test-setup.ts. All 23 tests pass (22 store tests + 1 App render test). Build succeeds cleanly. Used window.__reactFlowInstance ref pattern for cross-component canvas navigation from MenuTreePanel."
 }
