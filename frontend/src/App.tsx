@@ -1,15 +1,21 @@
+import { ReactFlowProvider } from 'reactflow';
+import MenuEditor from './components/MenuEditor';
+import ButtonEditor from './components/panels/ButtonEditor';
+import MenuTreePanel from './components/panels/MenuTreePanel';
+import Toolbar from './components/panels/Toolbar';
+
 function App() {
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-blue-600 text-white p-4 shadow-md">
-        <h1 className="text-xl font-bold">Telegram Menu Dashboard</h1>
-      </header>
-      <main className="p-6">
-        <div className="bg-white rounded-lg shadow p-6">
-          <p className="text-gray-600">Menu editor workspace - content coming soon</p>
+    <ReactFlowProvider>
+      <div className="h-screen flex flex-col bg-gray-900">
+        <Toolbar />
+        <div className="flex flex-1 overflow-hidden">
+          <MenuTreePanel />
+          <MenuEditor />
+          <ButtonEditor />
         </div>
-      </main>
-    </div>
+      </div>
+    </ReactFlowProvider>
   );
 }
 
