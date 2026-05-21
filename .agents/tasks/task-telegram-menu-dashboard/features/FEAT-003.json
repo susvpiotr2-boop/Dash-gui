@@ -1,0 +1,37 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Implement PHP code import feature. Users upload a PHP file from their existing Telegram bot, the backend parses it to extract menu definitions (InlineKeyboardMarkup, ReplyKeyboardMarkup, InlineKeyboardButton patterns), and returns a structured menu tree that gets loaded into the visual editor.",
+  "status": "pending",
+  "steps": [
+    "Create backend/src/services/phpParser.ts - PHP code parser that extracts Telegram bot menu structures. It should handle common patterns: (1) php-telegram-bot-api InlineKeyboardMarkup/InlineKeyboardButton arrays, (2) Telegram Bot SDK keyboard builder patterns, (3) raw array definitions passed to sendMessage/editMessageReplyMarkup with reply_markup parameter",
+    "The parser should use regex and AST-like pattern matching to find: array literals defining button rows, InlineKeyboardButton::make() calls, Keyboard::make() calls, $keyboard->row() chains, direct JSON structures in code",
+    "Create backend/src/routes/import.ts - POST /api/import/php endpoint: accepts multipart file upload (single .php file), passes content to phpParser, returns parsed MenuTree JSON matching the frontend data model",
+    "Add multer middleware to backend for file upload handling",
+    "Add input validation: reject files > 1MB, reject non-.php extensions, sanitize file content",
+    "Create frontend/src/components/ImportModal.tsx - modal dialog triggered from toolbar: file dropzone/picker (accept .php files), upload progress indicator, preview of parsed menus before importing, 'Import' confirmation button that merges parsed tree into current editor state",
+    "Wire the Import button in Toolbar.tsx to open ImportModal",
+    "Handle import errors gracefully: show user-friendly messages when PHP parsing fails or no menu structures are found",
+    "Create backend/src/tests/phpParser.test.ts with test cases: (1) parse a file with InlineKeyboardMarkup array definition, (2) parse a file using keyboard builder pattern, (3) parse a file with nested submenus (multiple sendMessage calls with different keyboards), (4) handle file with no menu definitions (return empty), (5) handle malformed PHP gracefully",
+    "Create test fixture files in backend/src/tests/fixtures/: sample-inline-keyboard.php, sample-builder-pattern.php, sample-nested-menus.php, sample-no-menus.php",
+    "Add integration test: upload a PHP fixture file via the API endpoint and verify the response matches expected menu structure"
+  ],
+  "acceptance_criteria": [
+    "POST /api/import/php accepts a PHP file upload and returns parsed menu structure as JSON",
+    "Parser correctly extracts InlineKeyboardButton definitions with text and callback_data/url",
+    "Parser correctly identifies button row groupings",
+    "Parser handles multiple menu definitions in a single file (creates multiple menu nodes)",
+    "Frontend ImportModal allows file selection, shows loading state, and displays parsed preview",
+    "Clicking Import in the modal adds the parsed menus to the visual editor canvas",
+    "Error cases show helpful messages (no menus found, parse error, file too large)",
+    "All backend parser tests pass",
+    "npm run build succeeds without errors",
+    "npm test passes all tests"
+  ],
+  "verification": [
+    "Run npm run build and confirm exit code 0",
+    "Run npm test and confirm all tests pass including PHP parser tests"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,0 +1,32 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Set up the monorepo project structure with React frontend (Vite + TailwindCSS + ReactFlow) and Express backend. Include all configuration files, build scripts, and a basic running application shell.",
+  "status": "in_progress",
+  "steps": [
+    "Create root package.json with npm workspaces pointing to frontend/ and backend/",
+    "Create frontend/ with Vite + React + TypeScript scaffolding: package.json, vite.config.ts, tsconfig.json, index.html, src/main.tsx, src/App.tsx",
+    "Install and configure TailwindCSS v3 in frontend: tailwind.config.js, postcss.config.js, src/index.css with Tailwind directives",
+    "Install reactflow package in frontend for the visual node editor",
+    "Install zustand in frontend for lightweight state management",
+    "Create backend/ with Express + TypeScript: package.json, tsconfig.json, src/index.ts with a basic health endpoint on port 3001",
+    "Add CORS middleware to backend allowing frontend origin (localhost:5173)",
+    "Add root-level npm scripts: 'build' (builds both), 'dev' (runs both concurrently), 'test' (runs vitest)",
+    "Create a basic App.tsx shell with a header showing 'Telegram Menu Dashboard' and placeholder content area",
+    "Add vitest configuration in frontend with a sample test that verifies App renders"
+  ],
+  "acceptance_criteria": [
+    "Running npm install at root installs all dependencies for both workspaces",
+    "Running npm run build compiles both frontend and backend without errors",
+    "Running npm test executes at least one passing test",
+    "Frontend dev server starts and renders the dashboard shell",
+    "Backend starts and responds to GET /health with 200"
+  ],
+  "verification": [
+    "Run npm install at project root",
+    "Run npm run build and confirm exit code 0",
+    "Run npm test and confirm all tests pass"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

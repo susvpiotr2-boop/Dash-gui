@@ -1,0 +1,40 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Implement the visual menu editor using ReactFlow. Users can create menu items (buttons), arrange them in rows/columns matching Telegram inline keyboard layout, define click actions (submenu navigation, URL open, callback), and navigate the tree of menus. Include a sidebar panel for editing button properties and a menu tree navigation panel.",
+  "status": "pending",
+  "steps": [
+    "Create the data model in frontend/src/types/menu.ts: MenuNode (id, label, buttons[][]), MenuButton (id, text, type: 'submenu'|'url'|'callback', value, position: {row, col}), MenuTree (nodes: MenuNode[], edges connecting parent->child menus)",
+    "Create state store in frontend/src/store/menuStore.ts using zustand: holds the full menu tree, currently selected menu node, CRUD operations for menus and buttons, undo/redo support",
+    "Create frontend/src/components/MenuEditor.tsx - main editor component using ReactFlow. Each menu is a custom node showing its buttons in a grid layout (rows/columns). Edges connect parent menu buttons to child menus.",
+    "Create frontend/src/components/nodes/MenuNode.tsx - custom ReactFlow node component that renders a Telegram-style inline keyboard preview (buttons arranged in rows, styled like Telegram)",
+    "Create frontend/src/components/panels/ButtonEditor.tsx - right sidebar panel that appears when a button is selected. Fields: button text, action type (dropdown: submenu/url/callback), action value (URL input or callback data input or submenu selector), row/column position",
+    "Create frontend/src/components/panels/MenuTreePanel.tsx - left sidebar showing the hierarchical tree of all menus as a collapsible list. Clicking a menu navigates the ReactFlow canvas to center on that node. Includes 'Add Menu' button.",
+    "Create frontend/src/components/panels/Toolbar.tsx - top toolbar with: Add Menu button, Delete Selected button, Export JSON button, Import PHP button, Undo/Redo buttons",
+    "Implement drag-and-drop to reorder buttons within a menu node (change row/column positions)",
+    "Implement edge creation: when user sets a button's action to 'submenu' and picks a target menu, create a ReactFlow edge from the button's parent menu node to the target menu node",
+    "Implement menu navigation: double-clicking a submenu button zooms/pans to the target menu node",
+    "Create frontend/src/components/ExportModal.tsx - modal that shows the exported JSON schema of the entire menu tree, with a copy-to-clipboard button and download button",
+    "Update App.tsx to compose all panels: MenuTreePanel (left), MenuEditor (center), ButtonEditor (right), Toolbar (top)",
+    "Add keyboard shortcuts: Delete key removes selected element, Ctrl+Z undo, Ctrl+Shift+Z redo",
+    "Style everything with TailwindCSS using a dark theme suitable for developer tools",
+    "Write tests in frontend/src/tests/menuStore.test.ts: test adding menus, adding buttons, changing button actions, undo/redo, deleting menus"
+  ],
+  "acceptance_criteria": [
+    "User can create a new menu node that appears on the canvas",
+    "User can add buttons to a menu and they display in rows/columns like Telegram inline keyboards",
+    "User can edit button text and action type via the right sidebar",
+    "Setting a button to 'submenu' action creates a visual edge to the target menu",
+    "User can navigate the menu tree via the left sidebar panel",
+    "Export produces a valid JSON representation of the entire menu structure",
+    "Undo/redo works for menu and button operations",
+    "All new tests pass with npm test",
+    "npm run build succeeds without errors"
+  ],
+  "verification": [
+    "Run npm run build and confirm exit code 0",
+    "Run npm test and confirm all tests pass including new menuStore tests"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}
