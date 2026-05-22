@@ -2,7 +2,7 @@
   "id": "FEAT-004",
   "type": "fix",
   "description": "Address v2 code review findings: (1) Fix debounced history to push pendingSnapshot (pre-edit state) instead of state.tree (post-edit state), (2) Add minimum-length guard to normalizeLabel to prevent short-string collisions in edge inference.",
-  "status": "in_progress",
+  "status": "completed",
   "steps": [
     "Fix pushHistoryDebounced in frontend/src/store/menuStore.ts to push pendingSnapshot (the pre-edit tree) as the history entry instead of state.tree",
     "Add a minimum-length guard (< 3 characters) in inferEdges in backend/src/services/phpParser.ts to skip normalized labels/values that are too short",
@@ -20,5 +20,5 @@
     "Run npm test and confirm all tests pass"
   ],
   "blocked_reason": null,
-  "findings": null
+  "findings": "All 44 tests pass (27 frontend + 17 backend). Both review findings addressed: pendingSnapshot is now correctly pushed as the history entry for debounced text edits, and normalizeLabel results shorter than 3 characters are skipped in edge inference."
 }
