@@ -93,9 +93,9 @@ function pushHistoryDebounced(
     debounceTimer = null;
     setState((state) => {
       if (!pendingSnapshot) return {};
-      // Push the pre-change snapshot, then push current state
+      // Push the pre-change snapshot so undo restores the state before the typing burst
       const newHistory = state.history.slice(0, state.historyIndex + 1);
-      newHistory.push({ tree: JSON.parse(JSON.stringify(state.tree)) });
+      newHistory.push({ tree: pendingSnapshot! });
       if (newHistory.length > MAX_HISTORY_SIZE) {
         newHistory.shift();
       }

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { useMenuStore } from '../store/menuStore';
 
 describe('menuStore', () => {
@@ -246,6 +246,44 @@ describe('menuStore', () => {
       useMenuStore.getState().addMenu('Another');
       const positions = useMenuStore.getState().nodePositions;
       expect(positions[id]).toEqual({ x: 500, y: 600 });
+    });
+  });
+
+  describe('debounced undo', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('undo after debounced text edits restores pre-edit state', () => {
+      const menuId = useMenuStore.getState().addMenu('Test Menu');
+      useMenuStore.getState().addButton(menuId);
+      const btnId = useMenuStore.getState().tree.nodes.find((n) => n.id === menuId)!.buttons[0].id;
+
+      // The state before text edits: button text is "New Button"
+      expect(useMenuStore.getState().tree.nodes[0].buttons[0].text).toBe('New Button');
+
+      // Simulate a burst of text edits (typing)
+      useMenuStore.getState().updateButton(menuId, btnId, { text: 'N' });
+      useMenuStore.getState().updateButton(menuId, btnId, { text: 'Ne' });
+      useMenuStore.getState().updateButton(menuId, btnId, { text: 'New' });
+      useMenuStore.getState().updateButton(menuId, btnId, { text: 'New ' });
+      useMenuStore.getState().updateButton(menuId, btnId, { text: 'New N' });
+      useMenuStore.getState().updateButton(menuId, btnId, { text: 'New Name' });
+
+      // Current state after edits
+      expect(useMenuStore.getState().tree.nodes[0].buttons[0].text).toBe('New Name');
+
+      // Fire the debounce timer
+      vi.advanceTimersByTime(300);
+
+      // Undo should restore to the state BEFORE the typing burst started
+      useMenuStore.getState().undo();
+      const undoneText = useMenuStore.getState().tree.nodes[0].buttons[0].text;
+      expect(undoneText).toBe('New Button');
     });
   });
 });

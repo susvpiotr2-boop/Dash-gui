@@ -149,6 +149,42 @@ describe('phpParser', () => {
       expect(result.nodes).toHaveLength(0);
     });
 
+    it('should not infer edges when normalized label is shorter than 3 characters', () => {
+      // "showX" normalizes to "x" (1 char) and "go_to_x_menu" also normalizes to "x"
+      // This should NOT create an edge due to the minimum-length guard
+      const source = `<?php
+// showX
+function showX($chatId, $bot) {
+    $keyboard = [
+        'inline_keyboard' => [
+            [
+                ['text' => 'Action', 'callback_data' => 'do_something']
+            ]
+        ]
+    ];
+    $bot->sendMessage(['chat_id' => $chatId, 'reply_markup' => json_encode($keyboard)]);
+}
+
+// otherMenu
+function otherMenu($chatId, $bot) {
+    $keyboard = [
+        'inline_keyboard' => [
+            [
+                ['text' => 'Go X', 'callback_data' => 'go_to_x_menu']
+            ]
+        ]
+    ];
+    $bot->sendMessage(['chat_id' => $chatId, 'reply_markup' => json_encode($keyboard)]);
+}`;
+      const result = parsePhpMenus(source);
+
+      // Both menus should be parsed
+      expect(result.nodes.length).toBe(2);
+
+      // No edges should be inferred since "x" is too short (< 3 chars)
+      expect(result.edges.length).toBe(0);
+    });
+
     it('should infer edges between menus when callback data matches function names', () => {
       const source = readFixture('sample-nested-menus.php');
       const result = parsePhpMenus(source);

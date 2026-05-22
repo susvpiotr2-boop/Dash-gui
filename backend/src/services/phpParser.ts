@@ -348,12 +348,15 @@ function convertToMenuTree(rawMenus: RawMenu[]): MenuTree {
  * to other menus' labels. Uses normalized string comparison to handle
  * common naming patterns (e.g., callback "main_menu" matching label "showMainMenu").
  */
+/** Minimum length for normalized strings to be considered for edge matching. */
+const MIN_NORMALIZED_LENGTH = 3;
+
 function inferEdges(nodes: MenuNode[], edges: MenuEdge[]): void {
   // Build lookup from normalized label to node id
   const labelToNodeId = new Map<string, string>();
   for (const node of nodes) {
     const normalized = normalizeLabel(node.label);
-    if (normalized) {
+    if (normalized && normalized.length >= MIN_NORMALIZED_LENGTH) {
       labelToNodeId.set(normalized, node.id);
     }
   }
@@ -363,7 +366,7 @@ function inferEdges(nodes: MenuNode[], edges: MenuEdge[]): void {
       if (button.type !== 'callback' || !button.value) continue;
 
       const normalizedValue = normalizeLabel(button.value);
-      if (!normalizedValue) continue;
+      if (!normalizedValue || normalizedValue.length < MIN_NORMALIZED_LENGTH) continue;
 
       const targetId = labelToNodeId.get(normalizedValue);
       if (targetId && targetId !== node.id) {
