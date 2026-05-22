@@ -2,7 +2,7 @@
   "id": "FEAT-003",
   "type": "feat",
   "description": "Implement PHP code import feature. Users upload a PHP file from their existing Telegram bot, the backend parses it to extract menu definitions (InlineKeyboardMarkup, ReplyKeyboardMarkup, InlineKeyboardButton patterns), and returns a structured menu tree that gets loaded into the visual editor.",
-  "status": "pending",
+  "status": "in_progress",
   "steps": [
     "Create backend/src/services/phpParser.ts - PHP code parser that extracts Telegram bot menu structures. It should handle common patterns: (1) php-telegram-bot-api InlineKeyboardMarkup/InlineKeyboardButton arrays, (2) Telegram Bot SDK keyboard builder patterns, (3) raw array definitions passed to sendMessage/editMessageReplyMarkup with reply_markup parameter",
     "The parser should use regex and AST-like pattern matching to find: array literals defining button rows, InlineKeyboardButton::make() calls, Keyboard::make() calls, $keyboard->row() chains, direct JSON structures in code",

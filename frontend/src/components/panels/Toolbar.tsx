@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMenuStore } from '../../store/menuStore';
 import ExportModal from '../ExportModal';
+import ImportModal from '../ImportModal';
 
 export default function Toolbar() {
   const addMenu = useMenuStore((s) => s.addMenu);
@@ -11,6 +12,7 @@ export default function Toolbar() {
   const canUndo = useMenuStore((s) => s.canUndo);
   const canRedo = useMenuStore((s) => s.canRedo);
   const [showExport, setShowExport] = useState(false);
+  const [showImport, setShowImport] = useState(false);
 
   return (
     <>
@@ -60,14 +62,15 @@ export default function Toolbar() {
         </button>
 
         <button
-          disabled
-          className="bg-gray-700 text-gray-500 text-xs font-medium px-3 py-1.5 rounded cursor-not-allowed"
+          onClick={() => setShowImport(true)}
+          className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-medium px-3 py-1.5 rounded transition-colors"
         >
           Import PHP
         </button>
       </div>
 
       {showExport && <ExportModal onClose={() => setShowExport(false)} />}
+      {showImport && <ImportModal onClose={() => setShowImport(false)} />}
     </>
   );
 }
