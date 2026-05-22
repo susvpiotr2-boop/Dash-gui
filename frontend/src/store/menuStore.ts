@@ -5,12 +5,19 @@ interface HistoryEntry {
   tree: MenuTree;
 }
 
+/** Maximum number of history entries to keep */
+const MAX_HISTORY_SIZE = 100;
+
+/** Debounce delay in milliseconds for text-input mutations */
+const HISTORY_DEBOUNCE_MS = 300;
+
 interface MenuState {
   tree: MenuTree;
   selectedNodeId: string | null;
   selectedButtonId: string | null;
   history: HistoryEntry[];
   historyIndex: number;
+  nodePositions: Record<string, { x: number; y: number }>;
 
   // Menu CRUD
   addMenu: (label?: string) => string;
@@ -32,6 +39,9 @@ interface MenuState {
   removeEdge: (edgeId: string) => void;
   removeEdgeByButton: (sourceButtonId: string) => void;
 
+  // Node positions
+  updateNodePosition: (nodeId: string, x: number, y: number) => void;
+
   // History
   undo: () => void;
   redo: () => void;
@@ -51,7 +61,48 @@ function generateId(prefix: string): string {
 function pushHistory(state: { tree: MenuTree; history: HistoryEntry[]; historyIndex: number }) {
   const newHistory = state.history.slice(0, state.historyIndex + 1);
   newHistory.push({ tree: JSON.parse(JSON.stringify(state.tree)) });
+  // Cap history size
+  if (newHistory.length > MAX_HISTORY_SIZE) {
+    newHistory.shift();
+    return { history: newHistory, historyIndex: newHistory.length - 1 };
+  }
   return { history: newHistory, historyIndex: newHistory.length - 1 };
+}
+
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSnapshot: MenuTree | null = null;
+
+/**
+ * Debounced variant of pushHistory for text-input mutations.
+ * Only commits a snapshot after HISTORY_DEBOUNCE_MS of inactivity.
+ */
+function pushHistoryDebounced(
+  setState: (fn: (state: MenuState) => Partial<MenuState>) => void,
+  tree: MenuTree
+) {
+  // Capture the tree state before changes start (first keystroke only)
+  if (debounceTimer === null) {
+    pendingSnapshot = JSON.parse(JSON.stringify(tree));
+  }
+
+  if (debounceTimer !== null) {
+    clearTimeout(debounceTimer);
+  }
+
+  debounceTimer = setTimeout(() => {
+    debounceTimer = null;
+    setState((state) => {
+      if (!pendingSnapshot) return {};
+      // Push the pre-change snapshot, then push current state
+      const newHistory = state.history.slice(0, state.historyIndex + 1);
+      newHistory.push({ tree: JSON.parse(JSON.stringify(state.tree)) });
+      if (newHistory.length > MAX_HISTORY_SIZE) {
+        newHistory.shift();
+      }
+      pendingSnapshot = null;
+      return { history: newHistory, historyIndex: newHistory.length - 1 };
+    });
+  }, HISTORY_DEBOUNCE_MS);
 }
 
 export const useMenuStore = create<MenuState>((set, get) => ({
@@ -60,6 +111,7 @@ export const useMenuStore = create<MenuState>((set, get) => ({
   selectedButtonId: null,
   history: [{ tree: { nodes: [], edges: [] } }],
   historyIndex: 0,
+  nodePositions: {},
 
   addMenu: (label?: string) => {
     const id = generateId('menu');
@@ -74,7 +126,12 @@ export const useMenuStore = create<MenuState>((set, get) => ({
         nodes: [...state.tree.nodes, newNode],
       };
       const hist = pushHistory({ ...state, tree: newTree });
-      return { tree: newTree, ...hist };
+      const nodeCount = newTree.nodes.length - 1;
+      const newPositions = {
+        ...state.nodePositions,
+        [id]: { x: (nodeCount % 3) * 300, y: Math.floor(nodeCount / 3) * 300 },
+      };
+      return { tree: newTree, ...hist, nodePositions: newPositions };
     });
     return id;
   },
@@ -96,14 +153,15 @@ export const useMenuStore = create<MenuState>((set, get) => ({
   },
 
   updateMenuLabel: (id: string, label: string) => {
+    const currentTree = get().tree;
     set((state) => {
       const newTree = {
         ...state.tree,
         nodes: state.tree.nodes.map((n) => (n.id === id ? { ...n, label } : n)),
       };
-      const hist = pushHistory({ ...state, tree: newTree });
-      return { tree: newTree, ...hist };
+      return { tree: newTree };
     });
+    pushHistoryDebounced(set, currentTree);
   },
 
   addButton: (nodeId: string) => {
@@ -149,6 +207,7 @@ export const useMenuStore = create<MenuState>((set, get) => ({
   },
 
   updateButton: (nodeId: string, buttonId: string, updates: Partial<MenuButton>) => {
+    const currentTree = get().tree;
     set((state) => {
       const newTree = {
         ...state.tree,
@@ -161,9 +220,9 @@ export const useMenuStore = create<MenuState>((set, get) => ({
             : n
         ),
       };
-      const hist = pushHistory({ ...state, tree: newTree });
-      return { tree: newTree, ...hist };
+      return { tree: newTree };
     });
+    pushHistoryDebounced(set, currentTree);
   },
 
   moveButton: (nodeId: string, buttonId: string, row: number, col: number) => {
@@ -235,6 +294,12 @@ export const useMenuStore = create<MenuState>((set, get) => ({
     });
   },
 
+  updateNodePosition: (nodeId: string, x: number, y: number) => {
+    set((state) => ({
+      nodePositions: { ...state.nodePositions, [nodeId]: { x, y } },
+    }));
+  },
+
   undo: () => {
     set((state) => {
       if (state.historyIndex <= 0) return state;
@@ -274,7 +339,14 @@ export const useMenuStore = create<MenuState>((set, get) => ({
   importTree: (tree: MenuTree) => {
     set((state) => {
       const hist = pushHistory({ ...state, tree });
-      return { tree, ...hist };
+      // Initialize positions for imported nodes
+      const newPositions = { ...state.nodePositions };
+      tree.nodes.forEach((node, i) => {
+        if (!newPositions[node.id]) {
+          newPositions[node.id] = { x: (i % 3) * 300, y: Math.floor(i / 3) * 300 };
+        }
+      });
+      return { tree, ...hist, nodePositions: newPositions };
     });
   },
 }));

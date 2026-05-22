@@ -45,7 +45,7 @@ export default function ImportModal({ onClose }: ImportModalProps) {
       const formData = new FormData();
       formData.append('file', selectedFile);
 
-      const response = await fetch('http://localhost:3001/api/import/php', {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/import/php`, {
         method: 'POST',
         body: formData,
       });

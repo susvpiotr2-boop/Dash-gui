@@ -41,8 +41,15 @@ export function parsePhpMenus(source: string): MenuTree {
   return convertToMenuTree(uniqueMenus);
 }
 
+/** Maximum number of characters to scan when searching for a matching bracket. */
+const MAX_BRACKET_SCAN = 100_000;
+
+/** Maximum nesting depth allowed when walking brackets. */
+const MAX_BRACKET_DEPTH = 200;
+
 /**
  * Find the matching closing bracket for an opening bracket at the given position.
+ * Returns -1 if no match is found within iteration/depth limits.
  */
 function findMatchingBracket(source: string, openPos: number): number {
   const openChar = source[openPos];
@@ -50,6 +57,10 @@ function findMatchingBracket(source: string, openPos: number): number {
   let depth = 1;
   let i = openPos + 1;
   while (i < source.length && depth > 0) {
+    // Guard against excessive iteration
+    if (i - openPos > MAX_BRACKET_SCAN) return -1;
+    if (depth > MAX_BRACKET_DEPTH) return -1;
+
     if (source[i] === openChar) depth++;
     else if (source[i] === closeChar) depth--;
     // Skip strings
@@ -132,6 +143,9 @@ function extractRowChains(source: string, startPos: number): RawButton[][] {
   let pos = startPos;
 
   while (pos < source.length) {
+    // Guard against excessive scan distance
+    if (pos - startPos > MAX_BRACKET_SCAN) break;
+
     // Skip whitespace
     while (pos < source.length && /\s/.test(source[pos])) pos++;
 
@@ -146,12 +160,15 @@ function extractRowChains(source: string, startPos: number): RawButton[][] {
     if (!methodMatch) break;
 
     pos += methodMatch[0].length;
-    const openParenPos = pos - 1;
 
     // Find matching closing paren
     let depth = 1;
     let endPos = pos;
     while (endPos < source.length && depth > 0) {
+      // Guard against excessive iteration
+      if (endPos - pos > MAX_BRACKET_SCAN) return rows;
+      if (depth > MAX_BRACKET_DEPTH) return rows;
+
       if (source[endPos] === '(') depth++;
       else if (source[endPos] === ')') depth--;
       else if (source[endPos] === "'" || source[endPos] === '"') {
@@ -320,5 +337,63 @@ function convertToMenuTree(rawMenus: RawMenu[]): MenuTree {
     });
   }
 
+  // Infer edges: match button callback values to menu labels/function names
+  inferEdges(nodes, edges);
+
   return { nodes, edges };
+}
+
+/**
+ * Attempt to infer edges between menus by matching button callback values
+ * to other menus' labels. Uses normalized string comparison to handle
+ * common naming patterns (e.g., callback "main_menu" matching label "showMainMenu").
+ */
+function inferEdges(nodes: MenuNode[], edges: MenuEdge[]): void {
+  // Build lookup from normalized label to node id
+  const labelToNodeId = new Map<string, string>();
+  for (const node of nodes) {
+    const normalized = normalizeLabel(node.label);
+    if (normalized) {
+      labelToNodeId.set(normalized, node.id);
+    }
+  }
+
+  for (const node of nodes) {
+    for (const button of node.buttons) {
+      if (button.type !== 'callback' || !button.value) continue;
+
+      const normalizedValue = normalizeLabel(button.value);
+      if (!normalizedValue) continue;
+
+      const targetId = labelToNodeId.get(normalizedValue);
+      if (targetId && targetId !== node.id) {
+        // Convert button to submenu type
+        button.type = 'submenu';
+        button.value = targetId;
+        edges.push({
+          id: generateId('edge'),
+          source: node.id,
+          sourceButtonId: button.id,
+          target: targetId,
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Normalize a label or callback value for fuzzy matching.
+ * Strips common prefixes (show, display, render), removes common suffixes (menu, keyboard),
+ * removes underscores/hyphens/spaces, and lowercases.
+ * This allows "main_menu" to match "showMainMenu".
+ */
+function normalizeLabel(value: string): string {
+  let s = value.toLowerCase();
+  // Strip common function prefixes
+  s = s.replace(/^(show|display|render|open|go_?to|goto)[-_]?/i, '');
+  // Remove separators and collapse
+  s = s.replace(/[-_ ]/g, '');
+  // Strip common suffixes
+  s = s.replace(/(menu|keyboard|markup|panel)$/i, '');
+  return s;
 }

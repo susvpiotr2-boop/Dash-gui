@@ -1,19 +1,18 @@
 import { useMenuStore } from '../../store/menuStore';
+import { useReactFlowContext } from '../../context/ReactFlowContext';
 
 export default function MenuTreePanel() {
   const tree = useMenuStore((s) => s.tree);
   const selectedNodeId = useMenuStore((s) => s.selectedNodeId);
   const setSelectedNode = useMenuStore((s) => s.setSelectedNode);
   const addMenu = useMenuStore((s) => s.addMenu);
+  const { instance: reactFlowInstance } = useReactFlowContext();
 
   const handleMenuClick = (nodeId: string) => {
     setSelectedNode(nodeId);
     // Navigate ReactFlow to center on this node
-    const rfInstance = (window as unknown as Record<string, unknown>).__reactFlowInstance as
-      | { current: { fitView: (opts: { nodes: { id: string }[]; duration: number }) => void } | null }
-      | undefined;
-    if (rfInstance?.current) {
-      rfInstance.current.fitView({ nodes: [{ id: nodeId }], duration: 400 });
+    if (reactFlowInstance) {
+      reactFlowInstance.fitView({ nodes: [{ id: nodeId }], duration: 400 });
     }
   };
 

@@ -9,6 +9,7 @@ describe('menuStore', () => {
       selectedButtonId: null,
       history: [{ tree: { nodes: [], edges: [] } }],
       historyIndex: 0,
+      nodePositions: {},
     });
   });
 
@@ -221,6 +222,30 @@ describe('menuStore', () => {
       expect(parsed.nodes[0].label).toBe('Export Test');
       expect(parsed.nodes[0].buttons).toHaveLength(1);
       expect(parsed.edges).toEqual([]);
+    });
+  });
+
+  describe('nodePositions', () => {
+    it('initializes position when adding a menu', () => {
+      const id = useMenuStore.getState().addMenu('Positioned');
+      const positions = useMenuStore.getState().nodePositions;
+      expect(positions[id]).toEqual({ x: 0, y: 0 });
+    });
+
+    it('persists positions via updateNodePosition', () => {
+      const id = useMenuStore.getState().addMenu('Drag Test');
+      useMenuStore.getState().updateNodePosition(id, 150, 250);
+      const positions = useMenuStore.getState().nodePositions;
+      expect(positions[id]).toEqual({ x: 150, y: 250 });
+    });
+
+    it('preserves positions across store updates', () => {
+      const id = useMenuStore.getState().addMenu('Keep Position');
+      useMenuStore.getState().updateNodePosition(id, 500, 600);
+      // Adding another menu should not reset existing positions
+      useMenuStore.getState().addMenu('Another');
+      const positions = useMenuStore.getState().nodePositions;
+      expect(positions[id]).toEqual({ x: 500, y: 600 });
     });
   });
 });

@@ -138,6 +138,36 @@ describe('phpParser', () => {
       }
     });
 
+    it('should handle deeply nested brackets without hanging (DoS protection)', () => {
+      // Create a file with 10000 unclosed brackets - should bail out, not hang
+      const malicious = '<?php $x = ' + '['.repeat(10000) + ';';
+      const start = Date.now();
+      const result = parsePhpMenus(malicious);
+      const elapsed = Date.now() - start;
+      // Should complete quickly (under 1 second)
+      expect(elapsed).toBeLessThan(1000);
+      expect(result.nodes).toHaveLength(0);
+    });
+
+    it('should infer edges between menus when callback data matches function names', () => {
+      const source = readFixture('sample-nested-menus.php');
+      const result = parsePhpMenus(source);
+
+      // The nested menus fixture has "products" callback -> showProductsMenu,
+      // "cart" callback -> showCartMenu, and "main_menu" callback -> showMainMenu
+      expect(result.edges.length).toBeGreaterThan(0);
+
+      // Verify edge structure
+      for (const edge of result.edges) {
+        expect(edge).toHaveProperty('id');
+        expect(edge).toHaveProperty('source');
+        expect(edge).toHaveProperty('sourceButtonId');
+        expect(edge).toHaveProperty('target');
+        // Source and target should be different
+        expect(edge.source).not.toBe(edge.target);
+      }
+    });
+
     it('should return a valid MenuTree structure', () => {
       const source = readFixture('sample-inline-keyboard.php');
       const result = parsePhpMenus(source);

@@ -31,11 +31,6 @@ router.post('/php', upload.single('file'), (req: Request, res: Response): void =
   try {
     const content = req.file.buffer.toString('utf-8');
 
-    // Basic sanitization: check for potentially dangerous content
-    if (content.includes('<?php') === false && content.includes('<?') === false) {
-      // Still try to parse - it might be a partial PHP file
-    }
-
     resetIdCounter();
     const menuTree = parsePhpMenus(content);
 

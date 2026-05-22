@@ -12,26 +12,30 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import MenuNodeComponent from './nodes/MenuNode';
 import { useMenuStore } from '../store/menuStore';
+import { useReactFlowContext } from '../context/ReactFlowContext';
 
 const nodeTypes = { menuNode: MenuNodeComponent };
 
 export default function MenuEditor() {
   const tree = useMenuStore((s) => s.tree);
+  const nodePositions = useMenuStore((s) => s.nodePositions);
+  const updateNodePosition = useMenuStore((s) => s.updateNodePosition);
   const setSelectedNode = useMenuStore((s) => s.setSelectedNode);
   const deleteMenu = useMenuStore((s) => s.deleteMenu);
   const undo = useMenuStore((s) => s.undo);
   const redo = useMenuStore((s) => s.redo);
   const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
+  const { setInstance } = useReactFlowContext();
 
   const flowNodes: Node[] = useMemo(
     () =>
       tree.nodes.map((n, i) => ({
         id: n.id,
         type: 'menuNode',
-        position: { x: (i % 3) * 300, y: Math.floor(i / 3) * 300 },
+        position: nodePositions[n.id] || { x: (i % 3) * 300, y: Math.floor(i / 3) * 300 },
         data: { label: n.label, buttons: n.buttons, nodeId: n.id },
       })),
-    [tree.nodes]
+    [tree.nodes, nodePositions]
   );
 
   const flowEdges: Edge[] = useMemo(
@@ -60,8 +64,14 @@ export default function MenuEditor() {
   const handleNodesChange = useCallback(
     (changes: NodeChange[]) => {
       onNodesChange(changes);
+      // Persist position changes to the store
+      for (const change of changes) {
+        if (change.type === 'position' && change.position && change.dragging === false) {
+          updateNodePosition(change.id, change.position.x, change.position.y);
+        }
+      }
     },
-    [onNodesChange]
+    [onNodesChange, updateNodePosition]
   );
 
   const onNodeClick = useCallback(
@@ -77,7 +87,8 @@ export default function MenuEditor() {
 
   const onInit = useCallback((instance: ReactFlowInstance) => {
     reactFlowInstance.current = instance;
-  }, []);
+    setInstance(instance);
+  }, [setInstance]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -102,11 +113,6 @@ export default function MenuEditor() {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [deleteMenu, undo, redo]);
-
-  // Expose reactFlowInstance for navigation
-  useEffect(() => {
-    (window as unknown as Record<string, unknown>).__reactFlowInstance = reactFlowInstance;
-  }, []);
 
   return (
     <div className="flex-1 h-full">
